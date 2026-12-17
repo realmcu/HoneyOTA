@@ -103,6 +103,27 @@ def _contains_address(blob: bytes, address: bytes) -> bool:
     return False
 
 
+def same_device_address(reference: str, candidate: str) -> bool:
+    """Match a device by exact address or its last 6 hex digits.
+
+    Advertised names are intentionally ignored: several devices in the same
+    environment may share a generic name such as "Watch".
+    """
+
+    def compact(value: str) -> str:
+        return "".join(
+            ch for ch in value if ch in "0123456789abcdefABCDEF"
+        ).lower()
+
+    ref = compact(reference)
+    cand = compact(candidate)
+    if not ref or not cand:
+        return False
+    if ref == cand:
+        return True
+    return len(ref) >= 6 and len(cand) >= 6 and cand[-6:] == ref[-6:]
+
+
 @dataclass(frozen=True)
 class TargetProfile:
     target: Target

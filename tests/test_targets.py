@@ -3,7 +3,12 @@ import unittest
 
 from honeyota.aes import encrypt_blocks
 from honeyota.firmware import FirmwareImage, Target
-from honeyota.targets import PROFILES, TargetProfile, parse_device_info
+from honeyota.targets import (
+    PROFILES,
+    TargetProfile,
+    parse_device_info,
+    same_device_address,
+)
 
 
 def fake_image(target, control_header):
@@ -117,6 +122,29 @@ class TargetProfileTests(unittest.TestCase):
         self.assertEqual(packets[0], encrypt_blocks(block[:16]))
         self.assertEqual(packets[1], encrypt_blocks(block[16:32]))
         self.assertEqual(packets[2], block[32:40])
+
+
+class DeviceAddressMatchTests(unittest.TestCase):
+    def test_exact_address_match_ignores_case_and_colons(self):
+        self.assertTrue(
+            same_device_address("02:55:13:A7:97:61", "02:55:13:a7:97:61")
+        )
+        self.assertTrue(
+            same_device_address("02:55:13:A7:97:61", "025513A79761")
+        )
+
+    def test_same_last_six_hex_digits_matches(self):
+        self.assertTrue(
+            same_device_address("02:55:13:A7:97:61", "C2:55:13:A7:97:61")
+        )
+        self.assertFalse(
+            same_device_address("02:55:13:A7:97:61", "03:22:33:44:55:01")
+        )
+
+    def test_name_is_not_a_fallback(self):
+        self.assertFalse(same_device_address("02:55:13:A7:97:61", "Watch"))
+        self.assertFalse(same_device_address("", "Watch"))
+        self.assertFalse(same_device_address("02:55:13:A7:97:61", "61"))
 
 
 if __name__ == "__main__":

@@ -21,6 +21,7 @@ from .targets import (
     DeviceInfo,
     TargetProfile,
     parse_device_info,
+    same_device_address,
 )
 
 
@@ -492,23 +493,25 @@ class DfuClient:
         )
 
     async def _reconnect_normal(self) -> BleConnection | None:
-        candidates: list[BleDevice] = [BleDevice(address=self._normal_address, name=self._normal_name)]
+        candidates: list[BleDevice] = [
+            BleDevice(address=self._normal_address, name=self._normal_name)
+        ]
         try:
             devices = await scan(timeout=5.0)
-            suffix = self._normal_address.replace(":", "")[-6:].lower()
             for dev in devices:
-                addr = dev.address.replace(":", "").lower()
-                if addr[-6:] == suffix or (
-                    self._normal_name and dev.name.lower() == self._normal_name.lower()
-                ):
+                # Only the exact address or the stable last 6 hex digits may
+                # match. Never fall back to the advertised name: several
+                # watches may be named "Watch" in the same environment.
+                if same_device_address(self._normal_address, dev.address):
                     candidates.append(dev)
         except Exception:
             pass
         seen: set[str] = set()
         for candidate in candidates:
-            if candidate.address in seen:
+            key = candidate.address.lower()
+            if key in seen:
                 continue
-            seen.add(candidate.address)
+            seen.add(key)
             conn = BleConnection(candidate, timeout=8.0)
             try:
                 await conn.connect()
