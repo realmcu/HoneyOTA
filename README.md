@@ -1,33 +1,30 @@
 # HoneyOTA
 
-HoneyOTA is a cross-platform (Windows / Linux) Python tool for Realtek
-RTL8762D (62D) and RTL8773G (73G) BLE OTA updates. It provides both a
-command line interface and a Tkinter GUI, and supports normal OTA (switch to
-the dedicated OTA image) as well as silent OTA (DFU on the existing normal
-connection).
+HoneyOTA 是一个跨平台（Windows / Linux）的 Python 工具，用于 Realtek
+RTL8762D（62D）与 RTL8773G（73G）的 BLE OTA 升级。提供命令行和 Tkinter
+图形界面两种方式，支持普通 OTA（切换到专用 OTA 模式）和静默 OTA（在现有
+正常连接上执行 DFU）。
 
-## Features
+## 功能特性
 
-- Targets: `RTL8762D` (62D) and `RTL8773G` (73G), auto-detected from firmware
-- Modes: `normal` (FFD1 OTA-mode switch + DFU) and `silent` (DFU on the
-  current connection)
-- Firmware parsing: 62D `app.bin` / `app_MP.bin`, 73G raw `IMGHDR` /
-  MP-wrapped packages, header/version/SHA-256 validation
-- AES-256-ECB OTA encryption (auto/on/off, default Realtek OTA key, custom key)
-- MTU negotiation, buffer-size + CRC block verification, post-OTA version
-  readback (FFD4)
-- CLI and Tkinter GUI sharing the same protocol implementation
+- 支持目标：`RTL8762D`（62D）与 `RTL8773G`（73G），固件类型自动识别
+- 支持模式：`normal`（写 FFD1 切换 OTA 模式后执行 DFU）与 `silent`
+  （在现有正常连接上执行 DFU）
+- 固件解析：62D 的 `app.bin` / `app_MP.bin`，73G 的裸 `IMGHDR` /
+  MP 包装包，校验头部、版本以及 SHA-256
+- AES-256-ECB OTA 加密（`auto` / `on` / `off`，内置默认 OTA 密钥，也支持自定义密钥）
+- MTU 协商、buffer 大小与分块 CRC 校验、升级后通过 FFD4 回读版本
+- 命令行与 Tkinter 图形界面共用同一套协议实现
 
-## Requirements
+## 环境要求
 
 - Python 3.10+
-- `bleak` (BLE backend: BlueZ on Linux, WinRT on Windows)
+- `bleak`（Linux 使用 BlueZ，Windows 使用 WinRT）
 - `pycryptodome`
-- Linux: Bluetooth/BlueZ, Tkinter (`sudo apt install python3-tk`)
-- Windows: BLE-capable Bluetooth adapter, Bluetooth permission for the
-  terminal/app
+- Linux：Bluetooth / BlueZ，以及 Tkinter（`sudo apt install python3-tk`）
+- Windows：支持 BLE 的蓝牙适配器，并给终端/程序授予蓝牙权限
 
-## Installation
+## 安装
 
 ```bash
 cd HoneyOTA
@@ -35,37 +32,37 @@ python3 -m venv .venv
 .venv/bin/pip install -r requirements.txt      # Linux
 ```
 
-Windows:
+Windows：
 
 ```powershell
 py -m venv .venv
 .venv\Scripts\pip install -r requirements.txt
 ```
 
-Optional editable install (adds the `honeyota` command):
+可选的可编辑安装（会生成 `honeyota` 命令）：
 
 ```bash
 .venv/bin/pip install -e .
 .venv/bin/honeyota --help
 ```
 
-You can also run without installing: `python honeyota.py ...`
+不安装也可以直接运行：`python honeyota.py ...`
 
-## CLI Usage
+## 命令行用法
 
-Scan for BLE devices:
+扫描 BLE 设备：
 
 ```bash
 python honeyota.py scan --timeout 8 --filter WB
 ```
 
-Inspect an OTA firmware file:
+查看 OTA 固件信息：
 
 ```bash
 python honeyota.py inspect app_MP.bin --target auto
 ```
 
-Normal OTA (62D):
+普通 OTA（62D）：
 
 ```bash
 python honeyota.py ota \
@@ -74,7 +71,7 @@ python honeyota.py ota \
   --target 62d --mode normal -y
 ```
 
-Silent OTA (62D, DFU on the normal connection):
+静默 OTA（62D，在正常连接上直接跑 DFU）：
 
 ```bash
 python honeyota.py ota \
@@ -83,7 +80,7 @@ python honeyota.py ota \
   --target 62d --mode silent -y
 ```
 
-73G OTA:
+73G OTA：
 
 ```bash
 python honeyota.py ota \
@@ -92,60 +89,60 @@ python honeyota.py ota \
   --target 73g --mode normal -y
 ```
 
-Common options:
+常用参数：
 
-- `--target auto|62d|73g`
-- `--mode normal|silent`
-- `--aes auto|on|off` (auto uses the device FFF1 record)
-- `--key <hex>` (16/24/32-byte AES key; default is the built-in OTA key)
-- `--no-postcheck` skip the FFD4 version readback after reboot
-- `--packet-delay <seconds>` override the BLE write pacing
+- `--target auto|62d|73g`：目标型号，`auto` 按固件自动识别
+- `--mode normal|silent`：普通升级 / 静默升级
+- `--aes auto|on|off`：`auto` 根据设备 FFF1 信息自动决定
+- `--key <hex>`：16/24/32 字节 AES 密钥，默认使用内置 OTA 密钥
+- `--no-postcheck`：跳过升级重启后的 FFD4 版本回读
+- `--packet-delay <seconds>`：调整 BLE 数据包发送间隔
 
-## GUI
+## 图形界面
 
 ```bash
 python honeyota.py gui
 ```
 
-The GUI provides device scanning/filtering, target/mode/AES selection, firmware
-selection and parsing summary, progress bar, log view and cancel.
+图形界面提供：设备扫描与过滤、目标/模式/AES 选择、固件选择与解析信息展示、
+进度条、日志窗口以及取消升级。
 
-## How It Works
+## 工作原理
 
-62D normal OTA:
+62D 普通 OTA：
 
-1. Connect to the advertising device, read FFF1 (AES / buffer-check / MTU).
-2. Write `FFD1=1`; the device resets into OTA mode and advertises `BeeTgt`.
-3. Connect to the OTA-mode device and run DFU:
+1. 连接广播设备，读取 FFF1（AES / buffer check / MTU）。
+2. 写 `FFD1=1`，设备复位进入 OTA 模式并广播 `BeeTgt`。
+3. 连接 OTA 模式设备并执行 DFU：
    `BUFFER_CHECK_EN (0x09)` -> `CONN_PARA_UPDATE (0x07)` ->
    `REPORT_TARGET_INFO (0x06)` -> `START_DFU (0x01)` ->
-   `RECEIVE_FW_IMAGE (0x02)` -> data + `REPORT_BUFFER_CRC (0x0A)` ->
-   `VALID_FW (0x03)` -> `ACTIVE_IMAGE_RESET (0x04)`.
-4. Reconnect and verify the FFD4 application version.
+   `RECEIVE_FW_IMAGE (0x02)` -> 数据传输 + `REPORT_BUFFER_CRC (0x0A)` ->
+   `VALID_FW (0x03)` -> `ACTIVE_IMAGE_RESET (0x04)`。
+4. 重新连接，回读 FFD4 校验应用版本。
 
-62D silent OTA skips step 2 and runs DFU on the existing normal connection.
+62D 静默 OTA 跳过第 2 步，直接在现有的正常连接上执行 DFU。
 
-73G normal OTA broadcasts `BeTgt` (matched by manufacturer data 0x005D
-containing the original address); silent OTA runs DFU on the current link.
+73G 普通 OTA 会广播 `BeTgt`（通过 manufacturer data 0x005D 包含原设备地址来匹配）；
+静默 OTA 在当前连接上执行 DFU。
 
-## Tests
+## 测试
 
 ```bash
 python -m unittest discover -s tests -v
 ```
 
-## Layout
+## 目录结构
 
 ```text
 honeyota/
-  aes.py            AES-ECB helpers (block-wise encryption)
-  firmware.py       62D / 73G image parsers
-  targets.py        UUIDs, device info, per-target DFU framing
-  ble_transport.py  bleak scan/connect wrapper (BlueZ + WinRT)
-  protocol.py       DFU state machine (normal + silent)
-  cli.py            command line interface
-  gui.py            Tkinter GUI
-honeyota.py         launcher script
-tests/              unit tests
+  aes.py            AES-ECB 辅助函数（按块加密）
+  firmware.py       62D / 73G 固件解析
+  targets.py        UUID、设备信息、各型号 DFU 组包
+  ble_transport.py  bleak 扫描/连接封装（BlueZ + WinRT）
+  protocol.py       DFU 状态机（normal + silent）
+  cli.py            命令行接口
+  gui.py            Tkinter 图形界面
+honeyota.py         启动脚本
+tests/              单元测试
 ```
 
