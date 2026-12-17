@@ -1,0 +1,20 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "honeyota"
+version = "0.1.0"
+description = "HoneyOTA: RTL8762D / RTL8773G BLE OTA tool (CLI + GUI)"
+requires-python = ">=3.10"
+dependencies = [
+    "bleak>=3.0,<4",
+    "pycryptodome>=3.20",
+]
+
+[project.scripts]
+honeyota = "honeyota.cli:main"
+
+[tool.setuptools.packages.find]
+include = ["honeyota*"]
+
